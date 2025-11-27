@@ -6,6 +6,7 @@ public class TaskRepository {
 
     private List<Task> tasks;
     private final String FILE_NAME = "tasks.json";
+    private int nextId = 1;
 
     //constructor
     public TaskRepository() {
@@ -27,28 +28,42 @@ public class TaskRepository {
 
     private void loadFromFile() {
         tasks.clear();
-        try (BufferedReader reader = new BufferedReader(new FileReader(FILE_NAME))) {
-            String line;
+        File file = new File(FILE_NAME);
+        if (!file.exists()) return;
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
             StringBuilder json = new StringBuilder();
+            String line;
             while ((line = reader.readLine()) != null) {
-                json.append(line);
+                json.append(line.trim());
             }
             String content = json.toString();
             if (content.isEmpty() || content.equals("[]")) return;
 
-            // Removing square brackets
-            content = content.substring(1, content.length() - 1);
+            // הסרת סוגריים מסביב
+            if (content.startsWith("[")) content = content.substring(1);
+            if (content.endsWith("]")) content = content.substring(0, content.length() - 1);
 
-            String[] items = content.split("\\},\\{");
+            // החלפה זמנית של "},{" ב־"}|{" כדי לפצל נכון
+            content = content.replace("},{", "}|{");
+            String[] items = content.split("\\|");
+
             for (String item : items) {
-                item = item.replace("{", "").replace("}", "");
-                String[] fields = item.split(",");
+                item = item.trim();
+                if (item.startsWith("{")) item = item.substring(1);
+                if (item.endsWith("}")) item = item.substring(0, item.length() - 1);
+
                 int id = 0;
                 String title = "", description = "", status = "";
+
+                // חיפוש ערכים תוך התייחסות לציטוטים
+                String[] fields = item.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)");
                 for (String field : fields) {
-                    String[] keyValue = field.split(":");
+                    String[] keyValue = field.split(":", 2);
+                    if (keyValue.length < 2) continue;
                     String key = keyValue[0].replace("\"", "").trim();
                     String value = keyValue[1].replace("\"", "").trim();
+
                     switch (key) {
                         case "id":
                             id = Integer.parseInt(value);
@@ -64,6 +79,7 @@ public class TaskRepository {
                             break;
                     }
                 }
+
                 tasks.add(new Task(id, title, description, Status.valueOf(status)));
             }
 
@@ -78,10 +94,10 @@ public class TaskRepository {
             writer.write("[");
             for (int i = 0; i < tasks.size(); i++) {
                 Task t = tasks.get(i);
-                writer.write(String.format(
-                        "{\"id\":%d,\"title\":\"%s\",\"description\":\"%s\",\"status\":\"%s\"}",
-                        t.getId(), t.getTitle(), t.getDescription(), t.getStatus()
-                ));
+                writer.write("{\"id\":" + t.getId()
+                        + ",\"title\":\"" + t.getTitle().replace("\"", "\\\"") + "\""
+                        + ",\"description\":\"" + t.getDescription().replace("\"", "\\\"") + "\""
+                        + ",\"status\":\"" + t.getStatus() + "\"}");
                 if (i < tasks.size() - 1) writer.write(",");
             }
             writer.write("]");
@@ -92,6 +108,7 @@ public class TaskRepository {
 
 
     public void add(Task task) {
+        task.setId(nextId++);
         tasks.add(task);
         saveToFile();
     }

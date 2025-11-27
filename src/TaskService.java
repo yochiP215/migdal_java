@@ -10,7 +10,7 @@ public class TaskService {
         this.repository = repository;
     }
 
-    private boolean changeToDone(int id) {
+    public boolean changeToDone(int id) {
         List<Task> tasks = repository.listAll();
 
         Task task = repository.getById(id);
@@ -23,7 +23,7 @@ public class TaskService {
 
     }
 
-    private List<Task> findText(String searchText) {
+    public List<Task> findText(String searchText) {
         List<Task> tasks = repository.listAll();
         List<Task> results = new ArrayList<>();
         for (int i = 0; i < tasks.size(); i++) {
@@ -39,7 +39,7 @@ public class TaskService {
 
     }
 
-    private List<Task> listSortedByStatus() {
+    public List<Task> listSortedByStatus() {
         List<Task> tasks = repository.listAll();
         tasks.sort(Comparator.comparing(Task::getStatus));
         return tasks;
