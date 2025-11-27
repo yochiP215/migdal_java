@@ -40,11 +40,11 @@ public class TaskRepository {
             String content = json.toString();
             if (content.isEmpty() || content.equals("[]")) return;
 
-            // הסרת סוגריים מסביב
+
             if (content.startsWith("[")) content = content.substring(1);
             if (content.endsWith("]")) content = content.substring(0, content.length() - 1);
 
-            // החלפה זמנית של "},{" ב־"}|{" כדי לפצל נכון
+
             content = content.replace("},{", "}|{");
             String[] items = content.split("\\|");
 
@@ -56,7 +56,7 @@ public class TaskRepository {
                 int id = 0;
                 String title = "", description = "", status = "";
 
-                // חיפוש ערכים תוך התייחסות לציטוטים
+
                 String[] fields = item.split(",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)");
                 for (String field : fields) {
                     String[] keyValue = field.split(":", 2);
